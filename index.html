@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASTRO-TBFA // Pemanfaatan Teori Bahasa Formal & Automata</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Space Pixel Palette inspired by reference */
+      --space-deep: #061d36;
+      --space-mid: #0a2e52;
+      --space-band: #0d3b66;
+      --asteroid-top: #b87aff;
+      --asteroid-mid: #8548cf;
+      --asteroid-dark: #4b2082;
+      --panel-bg: rgba(10, 34, 62, 0.92);
+      --panel-card: #103a68;
+      --panel-inner: #082342;
+      --cyan-neon: #67e8f9;
+      --cyan-mid: #22d3ee;
+      --gold-star: #fde047;
+      --amber-thruster: #fb923c;
+      --mint-ok: #4ade80;
+      --rose-alert: #fb7185;
+      --text-main: #f0f9ff;
+      --text-muted: #bae6fd;
+      --pixel-border: #8548cf;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Chakra Petch', sans-serif;
+      color: var(--text-main);
+      background: linear-gradient(
+        180deg,
+        #05192e 0%,
+        #08294a 35%,
+        #0b355e 35%,
+        #0b355e 42%,
+        #072442 42%,
+        #072442 74%,
+        #0a3159 74%,
+        #0a3159 100%
+      );
+      user-select: none;
+    }
+
+    .pixel-font {
+      font-family: 'Press Start 2P', monospace;
+      line-height: 1.45;
+    }
+
+    code, .mono {
+      font-family: 'JetBrains Mono', monospace;
+      background: #05182d;
+      color: var(--cyan-neon);
+      padding: 2px 7px;
+      border: 2px solid #1d5b96;
+      font-size: 0.88em;
+    }
+
+    /* Pixel Box Styling */
+    .pixel-box {
+      background: var(--panel-bg);
+      border: 3px solid var(--asteroid-top);
+      box-shadow:
+        0 0 0 3px #1c0b36,
+        6px 6px 0 0 #2e1159;
+    }
+
+    /* ==================== TOP ARCADE HUD ==================== */
+    .arcade-hud {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 300;
+      width: min(1220px, 96vw);
+      background: rgba(6, 25, 46, 0.94);
+      border: 3px solid var(--cyan-mid);
+      box-shadow: 0 0 0 3px #041120, 0 6px 0 #1e1b4b;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hud-tag {
+      background: var(--asteroid-mid);
+      color: #fff;
+      border: 2px solid var(--asteroid-top);
+      padding: 4px 8px;
+      font-size: 0.65rem;
+    }
+
+    .hud-title {
+      font-size: 0.78rem;
+      color: var(--gold-star);
+      text-shadow: 2px 2px 0 #1e1b4b;
+    }
+
+    .sector-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .sector-btn {
+      background: #0d355e;
+      border: 2px solid #38bdf8;
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 4px 10px;
+      cursor: pointer;
+      transition: transform 0.12s steps(2), background 0.12s;
+    }
+
+    .sector-btn:hover {
+      background: #164e87;
+      transform: translateY(-2px);
+    }
+
+    .sector-btn.active {
+      background: var(--gold-star);
+      color: #0f172a;
+      border-color: #ffffff;
+      box-shadow: 0 3px 0 #854d0e;
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sound-btn {
+      background: #172554;
+      border: 2px solid var(--cyan-neon);
+      color: var(--cyan-neon);
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.6rem;
+      padding: 6px 9px;
+      cursor: pointer;
+    }
+
+    .sound-btn:hover {
+      background: #1e3a8a;
+    }
+
+    /* ==================== PARALLAX PIXEL SPACE BACKGROUND ==================== */
+    .space-scenery {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    .parallax-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: 9600px;
+      will-change: transform;
+    }
+
+    /* Twinkling animation for pixel stars */
+    @keyframes pixelTwinkle {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.85); }
+    }
+
+    .twinkle-a { animation: pixelTwinkle 2.2s steps(2) infinite; }
+    .twinkle-b { animation: pixelTwinkle 3.1s steps(2) infinite 0.8s; }
+
+    /* ==================== HORIZONTAL SCROLL VIEWPORT ==================== */
+    .h-viewport {
+      position: relative;
+      z-index: 20;
+      width: 100vw;
+      height: 100vh;
+      overflow-x: auto;
+      overflow-y: hidden;
+      display: flex;
+      align-items: center;
+      cursor: grab;
+      scrollbar-width: none;
+    }
+
+    .h-viewport::-webkit-scrollbar {
+      display: none;
+    }
+
+    .h-viewport.dragging {
+      cursor: grabbing;
+    }
+
+    .h-track {
+      display: flex;
+      align-items: center;
+      height: 100%;
+      padding: 74px 8vw 124px 6vw;
+      gap: 6.5vw;
+    }
+
+    /* ==================== SECTOR CARDS ==================== */
+    .sector-card {
+      flex: 0 0 auto;
+      width: min(880px, 89vw);
+      max-height: calc(100vh - 205px);
+      padding: 1.45rem 1.7rem;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      user-select: text;
+    }
+
+    .sector-card::-webkit-scrollbar {
+      width: 8px;
+    }
+    .sector-card::-webkit-scrollbar-track {
+      background: #061b33;
+    }
+    .sector-card::-webkit-scrollbar-thumb {
+      background: var(--asteroid-top);
+      border: 2px solid #061b33;
+    }
+
+    .sector-badge {
+      display: inline-block;
+      align-self: flex-start;
+      background: #2e1065;
+      color: var(--cyan-neon);
+      border: 2px solid var(--cyan-mid);
+      padding: 4px 10px;
+      font-size: 0.65rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .sector-card h1 {
+      font-size: clamp(1.05rem, 2vw, 1.42rem);
+      color: var(--gold-star);
+      text-shadow: 3px 3px 0 #1e1b4b;
+      margin-bottom: 0.65rem;
+    }
+
+    .sector-card h2 {
+      font-size: clamp(0.95rem, 1.75vw, 1.22rem);
+      color: var(--gold-star);
+      text-shadow: 2px 2px 0 #1e1b4b;
+      margin-bottom: 0.55rem;
+    }
+
+    .sector-lead {
+      font-size: 0.97rem;
+      line-height: 1.58;
+      color: var(--text-muted);
+      margin-bottom: 0.95rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(255px, 1fr));
+      gap: 0.9rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .sub-box {
+      background: var(--panel-card);
+      border: 2px solid #38bdf8;
+      padding: 0.9rem 1rem;
+    }
+
+    .sub-box h3 {
+      font-size: 0.96rem;
+      color: var(--cyan-neon);
+      margin-bottom: 0.38rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sub-box p, .sub-box li {
+      font-size: 0.9rem;
+      line-height: 1.5;
+      color: #e0f2fe;
+    }
+
+    /* Interactive Arcade Console inside Sectors */
+    .arcade-console {
+      background: var(--panel-inner);
+      border: 2.5px dashed var(--cyan-mid);
+      padding: 0.95rem 1.1rem;
+      margin-top: 0.25rem;
+    }
+
+    .console-header {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.68rem;
+      color: var(--mint-ok);
+      margin-bottom: 0.55rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin: 0.5rem 0;
+    }
+
+    .px-btn {
+      background: #164e87;
+      border: 2px solid var(--cyan-neon);
+      color: #fff;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 0.86rem;
+      padding: 5px 12px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #082f49;
+      transition: transform 0.1s steps(2);
+    }
+
+    .px-btn:hover {
+      background: #1d63ab;
+      transform: translateY(-2px);
+    }
+
+    .px-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #082f49;
+    }
+
+    .px-btn.selected, .px-btn.primary {
+      background: var(--asteroid-mid);
+      border-color: var(--gold-star);
+      color: var(--gold-star);
+      box-shadow: 0 3px 0 #2e1065;
+    }
+
+    .px-input {
+      background: #041324;
+      border: 2px solid var(--cyan-mid);
+      color: var(--cyan-neon);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.88rem;
+      padding: 6px 10px;
+      flex: 1;
+      min-width: 190px;
+    }
+
+    .terminal-screen {
+      background: #03101f;
+      border: 2px solid #2563eb;
+      border-left: 5px solid var(--mint-ok);
+      padding: 0.7rem 0.9rem;
+      margin-top: 0.55rem;
+      font-size: 0.9rem;
+      line-height: 1.55;
+    }
+
+    .token-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .token-chip {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      background: #0c2d52;
+      border: 2px solid var(--asteroid-top);
+      padding: 4px 9px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+    }
+
+    .token-chip small {
+      font-size: 0.65rem;
+      color: var(--gold-star);
+      margin-top: 2px;
+    }
+
+    /* ==================== INTERACTIVE SPACESHIP NAVIGATION DOCK ==================== */
+    .ship-nav-dock {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 108px;
+      z-index: 250;
+      background: linear-gradient(180deg, rgba(5, 22, 42, 0.2) 0%, rgba(4, 17, 34, 0.96) 34%);
+      border-top: 3px solid var(--asteroid-mid);
+      padding: 8px 2.5vw 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .ship-telemetry-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.78rem;
+      color: var(--cyan-neon);
+    }
+
+    .telemetry-msg {
+      background: #092647;
+      border: 2px solid var(--cyan-mid);
+      padding: 3px 10px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 68vw;
+    }
+
+    .thruster-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .thrust-btn {
+      background: #2e1065;
+      border: 2px solid var(--gold-star);
+      color: var(--gold-star);
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.58rem;
+      padding: 5px 9px;
+      cursor: pointer;
+    }
+
+    .thrust-btn:hover {
+      background: var(--asteroid-mid);
+      color: #fff;
+    }
+
+    /* Interactive Flight Lane where Spaceship Flies & Can Be Dragged */
+    .flight-lane {
+      position: relative;
+      width: 100%;
+      height: 54px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .flight-track-line {
+      position: absolute;
+      left: 28px;
+      right: 28px;
+      top: 50%;
+      height: 4px;
+      transform: translateY(-50%);
+      background: repeating-linear-gradient(90deg, var(--cyan-mid) 0 14px, transparent 14px 26px);
+      opacity: 0.65;
+    }
+
+    .lane-beacons {
+      position: absolute;
+      left: 28px;
+      right: 28px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .beacon-node {
+      width: 24px;
+      height: 24px;
+      background: #172554;
+      border: 3px solid var(--asteroid-top);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.55rem;
+      color: #fff;
+      pointer-events: auto;
+      cursor: pointer;
+      transition: transform 0.15s steps(2), background 0.15s;
+    }
+
+    .beacon-node:hover {
+      transform: scale(1.2);
+      background: var(--asteroid-mid);
+    }
+
+    .beacon-node.visited {
+      background: var(--mint-ok);
+      border-color: #fff;
+      color: #052e16;
+    }
+
+    .beacon-node.current {
+      background: var(--gold-star);
+      border-color: #fff;
+      color: #0f172a;
+      transform: scale(1.25);
+    }
+
+    /* Draggable Interactive Pixel Spaceship */
+    .player-ship {
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translate(0px, -50%);
+      width: 78px;
+      height: 48px;
+      cursor: grab;
+      z-index: 20;
+      filter: drop-shadow(0 0 8px rgba(34, 211, 238, 0.65));
+      will-change: transform;
+    }
+
+    .player-ship:active {
+      cursor: grabbing;
+    }
+
+    @keyframes shipHover {
+      0%, 100% { margin-top: -2px; }
+      50% { margin-top: 2px; }
+    }
+
+    @keyframes thrusterFlicker {
+      0%, 100% { opacity: 1; transform: scaleX(1); }
+      50% { opacity: 0.7; transform: scaleX(1.35); }
+    }
+
+    .ship-sprite-wrap {
+      animation: shipHover 0.9s steps(2) infinite;
+    }
+
+    .ship-flame {
+      transform-origin: right center;
+      animation: thrusterFlicker 0.18s steps(2) infinite;
+    }
+
+    .player-ship.boosting .ship-flame {
+      animation: thrusterFlicker 0.08s steps(2) infinite;
+      filter: brightness(1.4);
+    }
+
+    @media (max-width: 760px) {
+      .hud-title { font-size: 0.65rem; }
+      .telemetry-msg { max-width: 55vw; font-size: 0.72rem; }
+      .sector-card { padding: 1.1rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== TOP ARCADE HUD ==================== -->
+  <header class="arcade-hud">
+    <div class="hud-logo">
+      <span class="hud-tag pixel-font">STAGE 02</span>
+      <span class="hud-title pixel-font">ASTRO-TBFA</span>
+    </div>
+
+    <nav class="sector-pills" id="sector-pills">
+      <button class="sector-btn active" onclick="warpToSector(0)">0. Start</button>
+      <button class="sector-btn" onclick="warpToSector(1)">1. Compiler</button>
+      <button class="sector-btn" onclick="warpToSector(2)">2. Regex & Teks</button>
+      <button class="sector-btn" onclick="warpToSector(3)">3. FSM & Game AI</button>
+      <button class="sector-btn" onclick="warpToSector(4)">4. NLP & DNA</button>
+      <button class="sector-btn" onclick="warpToSector(5)">5. Cyber & Turing</button>
+    </nav>
+
+    <div class="hud-right">
+      <button class="sound-btn" id="sound-toggle" onclick="toggleAudio()">SFX: ON</button>
+    </div>
+  </header>
+
+  <!-- ==================== PARALLAX PIXEL SPACE SCENERY ==================== -->
+  <div class="space-scenery">
+    <!-- Far Layer: Pixel Moon, Ringed Planet & Twinkling Stars -->
+    <svg id="bg-far" class="parallax-layer" viewBox="0 0 4800 900" preserveAspectRatio="none" shape-rendering="crispEdges">
+      <!-- Ice Blue Pixel Moon (Top Left, matching reference) -->
+      <g transform="translate(260, 115)">
+        <rect x="24" y="0" width="48" height="96" fill="#93c5fd"/>
+        <rect x="12" y="12" width="72" height="72" fill="#bfdbfe"/>
+        <rect x="0" y="24" width="96" height="48" fill="#dbeafe"/>
+        <rect x="22" y="26" width="16" height="16" fill="#93c5fd"/>
+        <rect x="56" y="52" width="18" height="14" fill="#93c5fd"/>
+        <rect x="34" y="64" width="10" height="10" fill="#93c5fd"/>
+      </g>
+
+      <!-- Purple Striped Planet (Mid-Right, matching reference) -->
+      <g transform="translate(1780, 220)">
+        <rect x="20" y="0" width="48" height="88" fill="#6d28d9"/>
+        <rect x="8" y="12" width="72" height="64" fill="#7c3aed"/>
+        <rect x="0" y="24" width="88" height="40" fill="#8b5cf6"/>
+        <rect x="6" y="28" width="76" height="8" fill="#c4b5fd"/>
+        <rect x="4" y="48" width="80" height="8" fill="#c4b5fd"/>
+      </g>
+
+      <!-- Second Ice Planet Farther Right -->
+      <g transform="translate(3350, 140)">
+        <rect x="24" y="0" width="56" height="104" fill="#0284c7"/>
+        <rect x="12" y="12" width="80" height="80" fill="#38bdf8"/>
+        <rect x="0" y="24" width="104" height="56" fill="#7dd3fc"/>
+        <rect x="30" y="34" width="18" height="18" fill="#0284c7"/>
+      </g>
+
+      <!-- Pixel 4-Point Twinkling Stars -->
+      <g fill="#e0f2fe" class="twinkle-a">
+        <path d="M540,150 h8 v-8 h8 v8 h8 v8 h-8 v8 h-8 v-8 h-8 z"/>
+        <path d="M1150,190 h8 v-8 h8 v8 h8 v8 h-8 v8 h-8 v-8 h-8 z"/>
+        <path d="M2250,145 h8 v-8 h8 v8 h8 v8 h-8 v8 h-8 v-8 h-8 z"/>
+        <path d="M2980,210 h8 v-8 h8 v8 h8 v8 h-8 v8 h-8 v-8 h-8 z"/>
+        <path d="M4020,160 h8 v-8 h8 v8 h8 v8 h-8 v8 h-8 v-8 h-8 z"/>
+      </g>
+      <g fill="#7dd3fc" class="twinkle-b">
+        <path d="M840,260 h6 v-6 h6 v6 h6 v6 h-6 v6 h-6 v-6 h-6 z"/>
+        <path d="M1520,130 h6 v-6 h6 v6 h6 v6 h-6 v6 h-6 v-6 h-6 z"/>
+        <path d="M2610,275 h6 v-6 h6 v6 h6 v6 h-6 v6 h-6 v-6 h-6 z"/>
+        <path d="M3690,250 h6 v-6 h6 v6 h6 v6 h-6 v6 h-6 v-6 h-6 z"/>
+      </g>
+    </svg>
+
+    <!-- Mid Layer: Purple Cratered Floating Platforms, Space Mines & Pixel Astronauts -->
+    <svg id="bg-mid" class="parallax-layer" viewBox="0 0 5600 900" preserveAspectRatio="none" shape-rendering="crispEdges">
+      <!-- Floating Purple Asteroid Island 1 (Left, matching reference) -->
+      <g transform="translate(80, 610)">
+        <rect x="0" y="0" width="230" height="16" fill="#c084fc"/>
+        <rect x="0" y="16" width="230" height="90" fill="#7e22ce"/>
+        <rect x="20" y="106" width="180" height="36" fill="#6b21a8"/>
+        <rect x="55" y="142" width="110" height="24" fill="#581c87"/>
+        <!-- Craters -->
+        <rect x="34" y="34" width="24" height="20" fill="#581c87"/>
+        <rect x="115" y="46" width="32" height="24" fill="#581c87"/>
+        <rect x="172" y="28" width="18" height="16" fill="#581c87"/>
+      </g>
+
+      <!-- Floating Purple Asteroid Island 2 (Center) -->
+      <g transform="translate(1280, 635)">
+        <rect x="0" y="0" width="260" height="16" fill="#c084fc"/>
+        <rect x="10" y="16" width="240" height="82" fill="#7e22ce"/>
+        <rect x="40" y="98" width="180" height="34" fill="#6b21a8"/>
+        <rect x="85" y="132" width="90" height="22" fill="#581c87"/>
+        <rect x="48" y="34" width="28" height="22" fill="#581c87"/>
+        <rect x="155" y="42" width="26" height="22" fill="#581c87"/>
+      </g>
+
+      <!-- Floating Purple Asteroid Island 3 -->
+      <g transform="translate(2580, 605)">
+        <rect x="0" y="0" width="240" height="16" fill="#c084fc"/>
+        <rect x="12" y="16" width="216" height="88" fill="#7e22ce"/>
+        <rect x="42" y="104" width="156" height="34" fill="#6b21a8"/>
+        <rect x="45" y="38" width="24" height="20" fill="#581c87"/>
+        <rect x="140" y="32" width="30" height="24" fill="#581c87"/>
+      </g>
+
+      <!-- Floating Purple Asteroid Island 4 -->
+      <g transform="translate(3920, 625)">
+        <rect x="0" y="0" width="270" height="16" fill="#c084fc"/>
+        <rect x="14" y="16" width="242" height="86" fill="#7e22ce"/>
+        <rect x="52" y="102" width="166" height="34" fill="#6b21a8"/>
+        <rect x="60" y="36" width="26" height="22" fill="#581c87"/>
+        <rect x="175" y="44" width="28" height="20" fill="#581c87"/>
+      </g>
+
+      <!-- Spiky Pixel Space Mines (matching reference) -->
+      <g transform="translate(760, 140)">
+        <rect x="16" y="8" width="32" height="48" fill="#64748b"/>
+        <rect x="8" y="16" width="48" height="32" fill="#94a3b8"/>
+        <rect x="28" y="0" width="8" height="8" fill="#e2e8f0"/>
+        <rect x="28" y="56" width="8" height="8" fill="#e2e8f0"/>
+        <rect x="0" y="28" width="8" height="8" fill="#e2e8f0"/>
+        <rect x="56" y="28" width="8" height="8" fill="#e2e8f0"/>
+        <rect x="24" y="24" width="16" height="16" fill="#334155"/>
+      </g>
+
+      <g transform="translate(2120, 675)">
+        <rect x="16" y="8" width="32" height="48" fill="#64748b"/>
+        <rect x="8" y="16" width="48" height="32" fill="#94a3b8"/>
+        <rect x="28" y="0" width="8" height="8" fill="#e2e8f0"/>
+        <rect x="28" y="56" width="8" height="8" fill="#e2e8f0"/>
+        <rect x="0" y="28" width="8" height="8" fill="#e2e8f0"/>
+        <rect x="56" y="28" width="8" height="8" fill="#e2e8f0"/>
+        <rect x="24" y="24" width="16" height="16" fill="#334155"/>
+      </g>
+
+      <g transform="translate(3450, 155)">
+        <rect x="16" y="8" width="32" height="48" fill="#64748b"/>
+        <rect x="8" y="16" width="48" height="32" fill="#94a3b8"/>
+        <rect x="28" y="0" width="8" height="8" fill="#e2e8f0"/>
+        <rect x="28" y="56" width="8" height="8" fill="#e2e8f0"/>
+        <rect x="0" y="28" width="8" height="8" fill="#e2e8f0"/>
+        <rect x="56" y="28" width="8" height="8" fill="#e2e8f0"/>
+        <rect x="24" y="24" width="16" height="16" fill="#334155"/>
+      </g>
+
+      <!-- Cute Yellow Star-Rockets (matching bottom-right of reference) -->
+      <g transform="translate(1720, 660)">
+        <rect x="18" y="0" width="12" height="40" fill="#facc15"/>
+        <rect x="6" y="12" width="36" height="14" fill="#fde047"/>
+        <rect x="14" y="14" width="8" height="6" fill="#0f172a"/>
+        <rect x="26" y="14" width="8" height="6" fill="#0f172a"/>
+        <rect x="18" y="40" width="12" height="12" fill="#fb923c"/>
+      </g>
+
+      <g transform="translate(3120, 650)">
+        <rect x="18" y="0" width="12" height="40" fill="#facc15"/>
+        <rect x="6" y="12" width="36" height="14" fill="#fde047"/>
+        <rect x="14" y="14" width="8" height="6" fill="#0f172a"/>
+        <rect x="26" y="14" width="8" height="6" fill="#0f172a"/>
+        <rect x="18" y="40" width="12" height="12" fill="#fb923c"/>
+      </g>
+    </svg>
+  </div>
+
+  <!-- ==================== HORIZONTAL SCROLL VIEWPORT ==================== -->
+  <main class="h-viewport" id="h-viewport">
+    <div class="h-track" id="h-track">
+
+      <!-- ==================== SECTOR 0: MISSION BRIEFING ==================== -->
+      <section class="sector-card pixel-box" data-sector="0">
+        <span class="sector-badge pixel-font">MISSION 02 // BRIEFING</span>
+        <h1 class="pixel-font">Pemanfaatan Teori Bahasa Formal & Automata</h1>
+        <p class="sector-lead">
+          Mengapa ilmuwan komputer mempelajari <strong>Finite Automata, Regular Expression, Context-Free Grammar, Pushdown Automata,</strong> dan <strong>Mesin Turing</strong>? Karena seluruh teknologi digital modern—dari <em>compiler</em> hingga keamanan siber—berdiri di atas fondasi ini!
+        </p>
+
+        <div class="grid-2">
+          <div class="sub-box">
+            <h3>🚀 5 Sektor Pemanfaatan Nyata</h3>
+            <ul style="padding-left: 1.15rem; display: flex; flex-direction: column; gap: 4px;">
+              <li><strong>Sektor 1:</strong> Desain <em>Compiler</em> & Bahasa Pemrograman.</li>
+              <li><strong>Sektor 2:</strong> Pencarian Teks, <em>Regex</em> & Validasi Form.</li>
+              <li><strong>Sektor 3:</strong> <em>Finite State Machine</em> (AI Game, Protokol & Sirkuit).</li>
+              <li><strong>Sektor 4:</strong> Pemrosesan Bahasa Alami (NLP) & Bioinformatika.</li>
+              <li><strong>Sektor 5:</strong> Keamanan Siber, Verifikasi Formal & Batas Komputasi.</li>
+            </ul>
+          </div>
+
+          <div class="sub-box" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+              <h3>🕹️ Kendali Pesawat Navigasi</h3>
+              <p>
+                Pesawat di bagian bawah layar adalah <strong>kompas utamamu</strong>! Kamu bisa <strong>menggeser pesawatnya langsung dengan mouse</strong>, menekan tombol panah <code>←</code> / <code>→</code>, atau memutar <em>scroll wheel</em> untuk terbang ke sektor berikutnya.
+              </p>
+            </div>
+            <div style="margin-top: 0.8rem;">
+              <button class="px-btn primary" onclick="warpToSector(1)">LUNCUR KE SEKTOR 1 ►</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SECTOR 1: COMPILER & PROGRAMMING LANGUAGES ==================== -->
+      <section class="sector-card pixel-box" data-sector="1">
+        <span class="sector-badge pixel-font">SECTOR 01 // COMPILER ENGINEERING</span>
+        <h2 class="pixel-font">1. Desain Compiler & Bahasa Pemrograman</h2>
+        <p class="sector-lead">
+          Setiap kali kamu menekan tombol <em>Run</em> pada kode C++, Java, atau Python, <em>compiler</em> menggunakan dua mesin automata berurutan untuk menerjemahkan teks kode menjadi instruksi mesin:
+        </p>
+
+        <div class="grid-2">
+          <div class="sub-box">
+            <h3>🔤 Lexical Analyzer (DFA / Regex)</h3>
+            <p>
+              Tahap pertama bernama <strong>Scanner / Lexer</strong>. Menggunakan <em>Deterministic Finite Automata (DFA)</em> untuk memecah deretan karakter mentah menjadi unit bermakna (<strong>Token</strong>) seperti <code>KEYWORD</code>, <code>IDENTIFIER</code>, <code>OPERATOR</code>, dan <code>NUMBER</code>.
+            </p>
+          </div>
+
+          <div class="sub-box">
+            <h3>🌳 Syntax Analyzer / Parser (CFG & PDA)</h3>
+            <p>
+              Tahap kedua mengecek apakah susunan token mematuhi tata bahasa menggunakan <strong>Context-Free Grammar (CFG)</strong> dan <em>Pushdown Automata</em> untuk membentuk <strong>Abstract Syntax Tree (AST)</strong> serta mendeteksi <em>Syntax Error</em>.
+            </p>
+          </div>
+        </div>
+
+        <div class="arcade-console">
+          <div class="console-header">⚡ MINI-LAB LEXER: SIMULATOR TOKENIZER DFA</div>
+          <div class="btn-row">
+            <button class="px-btn selected" onclick="runLexer('let hp = 100 + 50;', this)">let hp = 100 + 50;</button>
+            <button class="px-btn" onclick="runLexer('if (ammo > 0) fire();', this)">if (ammo > 0) fire();</button>
+            <button class="px-btn" onclick="runLexer('while (x != 99)', this)">while (x != 99)</button>
+          </div>
+          <div class="terminal-screen">
+            <div style="font-size: 0.82rem; color: var(--text-muted);">Hasil pemindaian karakter oleh <strong>DFA Lexer</strong>:</div>
+            <div class="token-list" id="lexer-output"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SECTOR 2: TEXT PROCESSING & REGEX ==================== -->
+      <section class="sector-card pixel-box" data-sector="2">
+        <span class="sector-badge pixel-font">SECTOR 02 // PATTERN & REGEX ENGINE</span>
+        <h2 class="pixel-font">2. Pencarian Teks, Regex & Validasi Data</h2>
+        <p class="sector-lead">
+          Fitur <em>Find & Replace</em> di editor kode, perintah <code>grep</code> di Linux, <em>routing</em> URL pada web server, hingga validasi input formulir semuanya dikonversi dari <strong>Regular Expression</strong> menjadi <strong>NFA/DFA</strong> agar dapat memindai jutaan baris teks dalam hitungan milidetik.
+        </p>
+
+        <div class="grid-2">
+          <div class="sub-box">
+            <h3>🔍 Mesin Pencari & Log Server</h3>
+            <p>
+              Algoritma pencocokan string berbasis automata memindai setiap karakter teks <strong>cukup satu kali jalan (kompleksitas $O(n)$)</strong> tanpa perlu mundur berulang kali saat mencari pola IP address atau error di file log.
+            </p>
+          </div>
+          <div class="sub-box">
+            <h3>🛡️ Validasi Format Input</h3>
+            <p>
+              Memastikan format alamat email, nomor induk mahasiswa, kode pos, maupun pelat nomor kendaraan sesuai aturan sebelum data disimpan ke basis data.
+            </p>
+          </div>
+        </div>
+
+        <div class="arcade-console">
+          <div class="console-header">🛰️ MINI-LAB AUTOMATA: VALIDATOR POLA ID & EMAIL</div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <select id="regex-mode" class="px-btn" onchange="validatePattern()">
+              <option value="nim">Pola NIM (D121 + 6 angka)</option>
+              <option value="email">Pola Email Kampus</option>
+              <option value="hex">Kode Warna Hex (#RRGGBB)</option>
+            </select>
+            <input type="text" id="regex-input" class="px-input" value="D121251042" oninput="validatePattern()" placeholder="Ketik string uji..." />
+          </div>
+          <div class="terminal-screen" id="regex-output"></div>
+        </div>
+      </section>
+
+      <!-- ==================== SECTOR 3: FINITE STATE MACHINES (GAME AI, NETWORK, HARDWARE) ==================== -->
+      <section class="sector-card pixel-box" data-sector="3">
+        <span class="sector-badge pixel-font">SECTOR 03 // STATE MACHINES & AI</span>
+        <h2 class="pixel-font">3. Finite State Machine: Game AI, Jaringan & Hardware</h2>
+        <p class="sector-lead">
+          <strong>Finite State Machine (FSM)</strong> adalah penerapan paling populer dari <em>Deterministic Finite Automata</em> untuk sistem yang perilakunya bergantung pada kondisi (<em>state</em>) saat ini dan kejadian (<em>input/event</em>) yang masuk.
+        </p>
+
+        <div class="grid-2">
+          <div class="sub-box">
+            <h3>👾 Perilaku NPC / Musuh di Video Game</h3>
+            <p>
+              Karakter musuh pada game berpindah state secara terstruktur: <code>PATROL</code> → melihat pemain → <code>CHASE</code> → jarak dekat → <code>ATTACK</code> → darah kritis → <code>RETREAT</code>.
+            </p>
+          </div>
+          <div class="sub-box">
+            <h3>🌐 Protokol Jaringan & Sirkuit Digital</h3>
+            <p>
+              Transisi koneksi <strong>TCP/IP</strong> (<code>CLOSED → SYN_SENT → ESTABLISHED</code>), mesin ATM, lampu lalu lintas, serta perancangan sirkuit digital <em>sequential logic</em> (<em>Flip-Flop</em>).
+            </p>
+          </div>
+        </div>
+
+        <div class="arcade-console">
+          <div class="console-header">👾 MINI-LAB FSM: KENDALIKAN AI BOSS ALIEN</div>
+          <div class="btn-row">
+            <button class="px-btn" onclick="triggerFsm('SEE_SHIP')">Event: Lihat Pesawat</button>
+            <button class="px-btn" onclick="triggerFsm('IN_RANGE')">Event: Jarak Tembak</button>
+            <button class="px-btn" onclick="triggerFsm('LOW_HP')">Event: HP Kritis (&lt;20%)</button>
+            <button class="px-btn" onclick="triggerFsm('LOST_TARGET')">Event: Target Hilang</button>
+          </div>
+          <div class="terminal-screen" id="fsm-output">
+            State Saat Ini: <strong style="color: var(--gold-star);">[ PATROL ]</strong> — Boss alien berpatroli mengelilingi asteroid ungu.
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SECTOR 4: NLP, DATA FORMATS & BIOINFORMATICS ==================== -->
+      <section class="sector-card pixel-box" data-sector="4">
+        <span class="sector-badge pixel-font">SECTOR 04 // NLP, DATA & BIOINFORMATICS</span>
+        <h2 class="pixel-font">4. Pemrosesan Bahasa Alami, Data & Bioinformatika</h2>
+        <p class="sector-lead">
+          Selain kode pemrograman, tata bahasa formal juga digunakan untuk membedah struktur bahasa manusia, pertukaran data web, hingga rantai genetika makhluk hidup.
+        </p>
+
+        <div class="grid-2">
+          <div class="sub-box">
+            <h3>🗣️ NLP & Parser Data (JSON / XML / SQL)</h3>
+            <p>
+              <strong>Probabilistic CFG</strong> digunakan dalam <em>Natural Language Processing</em> untuk mengurai struktur kalimat (Subjek–Predikat–Objek), sedangkan <em>parser</em> CFG memvalidasi struktur bersarang pada <strong>JSON, HTML,</strong> dan kueri <strong>SQL</strong>.
+            </p>
+          </div>
+          <div class="sub-box">
+            <h3>🧬 Bioinformatika & Pemodelan DNA/RNA</h3>
+            <p>
+              Untaian DNA tersusun atas alfabet <code>Σ = {A, C, G, T}</code>. <em>Finite Automata</em> mencari motif gen tertentu, sedangkan <em>Stochastic CFG</em> memodelkan struktur lipatan sekunder <strong>RNA</strong> yang berpasangan simetris.
+            </p>
+          </div>
+        </div>
+
+        <div class="arcade-console">
+          <div class="console-header">🧬 MINI-LAB BIOINFORMATIKA: PEMINDAI MOTIF GEN DNA</div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <span style="font-size: 0.85rem;">Rantai DNA:</span>
+            <code id="dna-seq" style="font-size: 0.95rem; letter-spacing: 1px;">GC<strong>ATG</strong>CGTAC<strong>TAA</strong>CG</code>
+            <button class="px-btn primary" onclick="scanDnaSample()">Acak & Pindai Motif Start-Stop</button>
+          </div>
+          <div class="terminal-screen" id="dna-output">
+            ✅ <strong>Motif Terdeteksi oleh Automata:</strong> Kodon Start <code>ATG</code> ditemukan pada indeks ke-2 dan Kodon Stop <code>TAA</code> pada indeks ke-10!
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SECTOR 5: CYBERSECURITY, FORMAL VERIFICATION & TURING ==================== -->
+      <section class="sector-card pixel-box" data-sector="5">
+        <span class="sector-badge pixel-font">SECTOR 05 // CYBERSECURITY & COMPUTABILITY</span>
+        <h2 class="pixel-font">5. Keamanan Siber, Verifikasi Formal & Mesin Turing</h2>
+        <p class="sector-lead">
+          Pada tingkat tertinggi, pengetahuan TBFA menentukan apa yang <strong>mungkin dan tidak mungkin dihitung</strong> oleh komputer serta menjamin sistem kritis bebas dari celah keamanan.
+        </p>
+
+        <div class="grid-2">
+          <div class="sub-box">
+            <h3>🛡️ IDS & Verifikasi Formal</h3>
+            <p>
+              <strong>Intrusion Detection System (IDS)</strong> memakai automata berkecepatan tinggi untuk mendeteksi tanda tangan serangan siber pada paket jaringan. Sementara <strong>Model Checking</strong> memverifikasi sistem pesawat terbang, kereta, dan <em>smart contract</em>.
+            </p>
+          </div>
+          <div class="sub-box">
+            <h3>♾️ Mesin Turing & Batas Komputasi</h3>
+            <p>
+              <strong>Mesin Turing</strong> menjadi model matematis universal seluruh komputer modern—membuktikan keberadaan masalah tak terputuskan (<em>Undecidable</em>) seperti <em>Halting Problem</em> serta menjadi dasar teori kompleksitas <strong>P vs NP</strong>.
+            </p>
+          </div>
+        </div>
+
+        <div class="arcade-console">
+          <div class="console-header">🎯 BOSS CHALLENGE: TEMBAK JAWABAN YANG TEPAT!</div>
+          <p id="quiz-question" style="font-size: 0.92rem; margin-bottom: 0.45rem;">
+            <strong>Pertanyaan 1/3:</strong> Komponen <em>compiler</em> manakah yang memanfaatkan <em>Deterministic Finite Automata (DFA)</em> untuk memecah kode sumber menjadi token?
+          </p>
+          <div class="btn-row" id="quiz-options">
+            <button class="px-btn" onclick="answerBossQuiz(0)">A. Lexical Analyzer (Lexer)</button>
+            <button class="px-btn" onclick="answerBossQuiz(1)">B. Code Optimizer</button>
+            <button class="px-btn" onclick="answerBossQuiz(2)">C. Register Allocator</button>
+          </div>
+          <div class="terminal-screen" id="quiz-status">
+            Pilih jawaban untuk menembakkan laser pesawat ke arah ranjau ruang angkasa!
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ==================== INTERACTIVE SPACESHIP NAVIGATION DOCK ==================== -->
+  <footer class="ship-nav-dock">
+    <div class="ship-telemetry-bar">
+      <div class="telemetry-msg" id="telemetry-msg">
+        [PILOT HUD] Geser pesawat di bawah, putar scroll, atau pakai tombol ◄ ► untuk terbang!
+      </div>
+      <div class="thruster-controls">
+        <button class="thrust-btn" onclick="stepSector(-1)" title="Mundur 1 Sektor">◄ REV</button>
+        <button class="thrust-btn" onclick="stepSector(1)" title="Maju 1 Sektor">THRUST ►</button>
+      </div>
+    </div>
+
+    <div class="flight-lane" id="flight-lane" title="Klik atau seret pesawat untuk navigasi antar sektor">
+      <div class="flight-track-line"></div>
+
+      <!-- Sector Beacons along the flight path -->
+      <div class="lane-beacons" id="lane-beacons">
+        <div class="beacon-node current" onclick="warpToSector(0)" title="Sektor 0: Briefing">0</div>
+        <div class="beacon-node" onclick="warpToSector(1)" title="Sektor 1: Compiler">1</div>
+        <div class="beacon-node" onclick="warpToSector(2)" title="Sektor 2: Regex & Teks">2</div>
+        <div class="beacon-node" onclick="warpToSector(3)" title="Sektor 3: FSM & Game AI">3</div>
+        <div class="beacon-node" onclick="warpToSector(4)" title="Sektor 4: NLP & DNA">4</div>
+        <div class="beacon-node" onclick="warpToSector(5)" title="Sektor 5: Cyber & Turing">5</div>
+      </div>
+
+      <!-- Interactive Pixel Spaceship Navigator -->
+      <div class="player-ship" id="player-ship" title="Seret pesawat ini untuk berpindah sektor!">
+        <div class="ship-sprite-wrap">
+          <svg width="78" height="48" viewBox="0 0 26 16" shape-rendering="crispEdges">
+            <!-- Thruster Plasma Flame -->
+            <g class="ship-flame">
+              <rect x="0" y="6" width="4" height="4" fill="#fb923c"/>
+              <rect x="2" y="7" width="3" height="2" fill="#fde047"/>
+            </g>
+            <!-- Engine Exhaust -->
+            <rect x="5" y="5" width="2" height="6" fill="#475569"/>
+            <!-- Top & Bottom Wings -->
+            <rect x="7" y="2" width="6" height="2" fill="#9333ea"/>
+            <rect x="7" y="12" width="6" height="2" fill="#9333ea"/>
+            <rect x="9" y="1" width="3" height="1" fill="#c084fc"/>
+            <rect x="9" y="14" width="3" height="1" fill="#c084fc"/>
+            <!-- Main Hull -->
+            <rect x="7" y="4" width="12" height="8" fill="#e2e8f0"/>
+            <rect x="8" y="5" width="10" height="6" fill="#f8fafc"/>
+            <!-- Red/Gold Racing Stripe -->
+            <rect x="8" y="7" width="11" height="2" fill="#f43f5e"/>
+            <!-- Glass Cockpit -->
+            <rect x="13" y="4" width="5" height="4" fill="#22d3ee"/>
+            <rect x="14" y="4" width="3" height="2" fill="#cffafe"/>
+            <!-- Nose Cone & Laser Tip -->
+            <rect x="19" y="5" width="4" height="6" fill="#facc15"/>
+            <rect x="23" y="7" width="3" height="2" fill="#38bdf8"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    /* ==================== RETRO 8-BIT WEB AUDIO SYNTH ==================== */
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function playBeep(freq = 520, duration = 0.07, type = 'square', vol = 0.05) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function toggleAudio() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('sound-toggle').textContent = soundEnabled ? 'SFX: ON' : 'SFX: OFF';
+      if (soundEnabled) playBeep(660, 0.08);
+    }
+
+    /* ==================== HORIZONTAL SCROLL & SPACESHIP PILOT ==================== */
+    const viewport = document.getElementById('h-viewport');
+    const sectors = Array.from(document.querySelectorAll('.sector-card'));
+    const topPills = Array.from(document.querySelectorAll('.sector-btn'));
+    const beacons = Array.from(document.querySelectorAll('.beacon-node'));
+    const bgFar = document.getElementById('bg-far');
+    const bgMid = document.getElementById('bg-mid');
+    const playerShip = document.getElementById('player-ship');
+    const flightLane = document.getElementById('flight-lane');
+    const telemetryMsg = document.getElementById('telemetry-msg');
+
+    const sectorTelemetry = [
+      '[SEKTOR 0 // BRIEFING] Selamat datang Kapten! Geser pesawat untuk menjelajahi aplikasi TBFA.',
+      '[SEKTOR 1 // COMPILER] DFA memecah kode menjadi Token; CFG menyusun pohon sintaksis (AST).',
+      '[SEKTOR 2 // REGEX] Finite Automata memindai jutaan pola teks & validasi input dalam O(n).',
+      '[SEKTOR 3 // FSM & AI] State Machine menggerakkan AI musuh game, protokol TCP & sirkuit.',
+      '[SEKTOR 4 // NLP & DNA] Grammar formal mengurai struktur JSON, bahasa manusia & gen DNA.',
+      '[SEKTOR 5 // TURING] Verifikasi formal & Mesin Turing menjaga keamanan & batas komputasi.'
+    ];
+
+    let activeSector = 0;
+    let isDraggingShip = false;
+    let boostTimeout = null;
+
+    function triggerShipBoost() {
+      playerShip.classList.add('boosting');
+      clearTimeout(boostTimeout);
+      boostTimeout = setTimeout(() => playerShip.classList.remove('boosting'), 280);
+    }
+
+    // 1. Vertical Wheel -> Smooth Horizontal Flight
+    viewport.addEventListener('wheel', (e) => {
+      const card = e.target.closest('.sector-card');
+      if (card && card.scrollHeight > card.clientHeight) {
+        const atTop = card.scrollTop === 0 && e.deltaY < 0;
+        const atBottom = Math.ceil(card.scrollTop + card.clientHeight) >= card.scrollHeight && e.deltaY > 0;
+        if (!atTop && !atBottom) return;
+      }
+
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.preventDefault();
+        viewport.scrollLeft += e.deltaY * 1.2;
+        triggerShipBoost();
+      }
+    }, { passive: false });
+
+    // 2. Drag Background to Pan Horizontally
+    let isDraggingBg = false;
+    let bgStartX = 0;
+    let bgScrollStart = 0;
+
+    viewport.addEventListener('mousedown', (e) => {
+      if (e.target.closest('button, input, select, .sector-card')) return;
+      isDraggingBg = true;
+      viewport.classList.add('dragging');
+      bgStartX = e.pageX;
+      bgScrollStart = viewport.scrollLeft;
+    });
+
+    window.addEventListener('mouseup', () => {
+      isDraggingBg = false;
+      isDraggingShip = false;
+      viewport.classList.remove('dragging');
+    });
+
+    viewport.addEventListener('mousemove', (e) => {
+      if (!isDraggingBg) return;
+      e.preventDefault();
+      viewport.scrollLeft = bgScrollStart - (e.pageX - bgStartX) * 1.4;
+      triggerShipBoost();
+    });
+
+    // 3. Interactive Draggable Spaceship Scrubber on Bottom Radar Lane
+    function pilotShipToClientX(clientX) {
+      const rect = flightLane.getBoundingClientRect();
+      const pad = 38;
+      const usableW = Math.max(1, rect.width - pad * 2);
+      const ratio = Math.max(0, Math.min(1, (clientX - rect.left - pad) / usableW));
+      const maxScroll = viewport.scrollWidth - viewport.clientWidth;
+      viewport.scrollLeft = ratio * maxScroll;
+      triggerShipBoost();
+    }
+
+    playerShip.addEventListener('mousedown', (e) => {
+      e.stopPropagation();
+      isDraggingShip = true;
+      playBeep(440, 0.06);
+    });
+
+    playerShip.addEventListener('touchstart', (e) => {
+      e.stopPropagation();
+      isDraggingShip = true;
+    }, { passive: true });
+
+    flightLane.addEventListener('mousedown', (e) => {
+      if (e.target.closest('.beacon-node')) return;
+      isDraggingShip = true;
+      pilotShipToClientX(e.clientX);
+      playBeep(540, 0.07);
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDraggingShip) return;
+      pilotShipToClientX(e.clientX);
+    });
+
+    window.addEventListener('touchmove', (e) => {
+      if (!isDraggingShip || !e.touches[0]) return;
+      pilotShipToClientX(e.touches[0].clientX);
+    }, { passive: true });
+
+    window.addEventListener('touchend', () => {
+      isDraggingShip = false;
+    });
+
+    // 4. Keyboard Arrow / WASD Flight Controls
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement && ['INPUT', 'SELECT'].includes(document.activeElement.tagName)) return;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') stepSector(1);
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') stepSector(-1);
+    });
+
+    // 5. Sync Parallax Stars, Asteroids & Spaceship Position on Scroll
+    let lastScrollLeft = 0;
+
+    function updateFlightHUD() {
+      const maxScroll = viewport.scrollWidth - viewport.clientWidth;
+      const progress = maxScroll > 0 ? viewport.scrollLeft / maxScroll : 0;
+
+      // Parallax Space Layers
+      bgFar.style.transform = `translate3d(${-viewport.scrollLeft * 0.2}px, 0, 0)`;
+      bgMid.style.transform = `translate3d(${-viewport.scrollLeft * 0.5}px, 0, 0)`;
+
+      // Position Spaceship along the radar lane
+      const laneW = flightLane.clientWidth;
+      const pad = 12;
+      const maxShipX = Math.max(0, laneW - 78 - pad * 2);
+      const shipX = pad + progress * maxShipX;
+
+      // Slight pitch tilt depending on flight direction
+      const delta = viewport.scrollLeft - lastScrollLeft;
+      const tilt = Math.max(-10, Math.min(10, delta * 0.35));
+      lastScrollLeft = viewport.scrollLeft;
+
+      playerShip.style.transform = `translate(${shipX}px, -50%) rotate(${tilt}deg)`;
+
+      // Detect Active Sector
+      const center = viewport.scrollLeft + viewport.clientWidth * 0.48;
+      let nearest = 0;
+      let bestDist = Infinity;
+      sectors.forEach((sec, idx) => {
+        const mid = sec.offsetLeft + sec.offsetWidth / 2;
+        const d = Math.abs(center - mid);
+        if (d < bestDist) {
+          bestDist = d;
+          nearest = idx;
+        }
+      });
+
+      if (nearest !== activeSector) {
+        activeSector = nearest;
+        topPills.forEach((b, i) => b.classList.toggle('active', i === nearest));
+        beacons.forEach((b, i) => {
+          b.classList.toggle('current', i === nearest);
+          if (i < nearest) b.classList.add('visited');
+        });
+        telemetryMsg.textContent = sectorTelemetry[nearest];
+        playBeep(580 + nearest * 55, 0.06);
+      }
+    }
+
+    viewport.addEventListener('scroll', updateFlightHUD);
+    window.addEventListener('resize', updateFlightHUD);
+
+    function warpToSector(idx) {
+      const clamped = Math.max(0, Math.min(sectors.length - 1, idx));
+      const target = sectors[clamped];
+      const leftPos = target.offsetLeft - (viewport.clientWidth - target.offsetWidth) / 2;
+      triggerShipBoost();
+      playBeep(720, 0.09);
+      viewport.scrollTo({ left: Math.max(0, leftPos), behavior: 'smooth' });
+    }
+
+    function stepSector(delta) {
+      warpToSector(activeSector + delta);
+    }
+
+    /* ==================== LAB 1: DFA LEXER / TOKENIZER ==================== */
+    function runLexer(codeStr, btn) {
+      if (btn) {
+        btn.parentElement.querySelectorAll('.px-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        playBeep(620, 0.05);
+      }
+      const keywords = new Set(['let', 'if', 'while', 'int', 'return']);
+      const rawTokens = codeStr.match(/[a-zA-Z_]\w*|\d+|==|!=|>=|<=|[=+\-*/<>(){};]/g) || [];
+      const out = document.getElementById('lexer-output');
+
+      out.innerHTML = rawTokens.map(tok => {
+        let type = 'SYMBOL';
+        if (keywords.has(tok)) type = 'KEYWORD';
+        else if (/^[a-zA-Z_]/.test(tok)) type = 'IDENTIFIER';
+        else if (/^\d+$/.test(tok)) type = 'NUMBER';
+        else if (/^[=+\-*/<>!]+$/.test(tok)) type = 'OPERATOR';
+        else type = 'DELIMITER';
+        return `<span class="token-chip">${tok}<small>${type}</small></span>`;
+      }).join('');
+    }
+
+    /* ==================== LAB 2: REGEX / FA PATTERN VALIDATOR ==================== */
+    function validatePattern() {
+      const mode = document.getElementById('regex-mode').value;
+      const val = document.getElementById('regex-input').value.trim();
+      const out = document.getElementById('regex-output');
+
+      let regex, desc;
+      if (mode === 'nim') {
+        regex = /^D121\d{6}$/;
+        desc = '<code>^D121[0-9]{6}$</code>';
+      } else if (mode === 'email') {
+        regex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+        desc = '<code>^[\\w.-]+@[\\w.-]+\\.[a-z]{2,}$</code>';
+      } else {
+        regex = /^#[0-9A-Fa-f]{6}$/;
+        desc = '<code>^#[0-9A-Fa-f]{6}$</code>';
+      }
+
+      const ok = regex.test(val);
+      out.innerHTML = ok
+        ? `✅ <strong style="color: var(--mint-ok);">ACCEPT STATE REACHED:</strong> String <code>"${val}"</code> cocok dengan DFA pola ${desc}.`
+        : `❌ <strong style="color: var(--rose-alert);">REJECT STATE:</strong> String <code>"${val || '(kosong)'}"</code> tidak memenuhi aturan pola ${desc}.`;
+    }
+
+    /* ==================== LAB 3: GAME BOSS AI FSM ==================== */
+    let bossState = 'PATROL';
+    function triggerFsm(ev) {
+      playBeep(500, 0.06);
+      const transitions = {
+        PATROL: {
+          SEE_SHIP: ['CHASE', 'Boss mendeteksi radarmu dan mulai mengejar pesawat!'],
+          IN_RANGE: ['ATTACK', 'Pesawat langsung masuk jarak tembak—Boss menembakkan plasma!'],
+          LOW_HP: ['RETREAT', 'HP Boss kritis, ia mundur ke balik asteroid!'],
+          LOST_TARGET: ['PATROL', 'Tetap di state PATROL mengelilingi orbit.']
+        },
+        CHASE: {
+          SEE_SHIP: ['CHASE', 'Boss terus mempercepat pengejaran!'],
+          IN_RANGE: ['ATTACK', 'Jarak tercapai! Transisi ke mode serang penuh.'],
+          LOW_HP: ['RETREAT', 'Terkena tembakan telak! Boss kabur mengisi perisai.'],
+          LOST_TARGET: ['PATROL', 'Jejak pesawat hilang—Boss kembali berpatroli.']
+        },
+        ATTACK: {
+          SEE_SHIP: ['ATTACK', 'Boss mengunci target dan terus menembak!'],
+          IN_RANGE: ['ATTACK', 'Serangan beruntun aktif!'],
+          LOW_HP: ['RETREAT', 'Perisai hancur! Boss mundur darurat.'],
+          LOST_TARGET: ['CHASE', 'Target menjauh—Boss kembali mengejar.']
+        },
+        RETREAT: {
+          SEE_SHIP: ['RETREAT', 'Boss menolak bertarung karena HP masih kritis!'],
+          IN_RANGE: ['RETREAT', 'Boss fokus menghindar sambil memulihkan energi.'],
+          LOW_HP: ['RETREAT', 'Masih dalam mode bertahan / pemulihan.'],
+          LOST_TARGET: ['PATROL', 'Perisai pulih 100%! Boss siap berpatroli kembali.']
+        }
+      };
+
+      const [nextState, desc] = transitions[bossState][ev];
+      const prev = bossState;
+      bossState = nextState;
+      document.getElementById('fsm-output').innerHTML =
+        `Transisi: <code>${prev}</code> + <code>${ev}</code> ⇒ <strong style="color: var(--gold-star);">[ ${bossState} ]</strong><br/>${desc}`;
+    }
+
+    /* ==================== LAB 4: DNA MOTIF AUTOMATA SCANNER ==================== */
+    const dnaSamples = [
+      'GCATGCGTAATAACG',
+      'TTATGCCGGATGAAC',
+      'CCATGGTTAGCTAGC',
+      'AACGATGCTATAAGG'
+    ];
+    let dnaIdx = 0;
+
+    function scanDnaSample() {
+      dnaIdx = (dnaIdx + 1) % dnaSamples.length;
+      const seq = dnaSamples[dnaIdx];
+      playBeep(680, 0.07);
+
+      const startPos = seq.indexOf('ATG');
+      const stopMatch = seq.slice(startPos + 3).match(/(TAA|TAG|TGA)/);
+      const stopPos = stopMatch ? startPos + 3 + stopMatch.index : -1;
+
+      let formatted = seq;
+      if (startPos !== -1 && stopPos !== -1) {
+        formatted =
+          seq.slice(0, startPos) +
+          `<strong style="color: var(--mint-ok);">ATG</strong>` +
+          seq.slice(startPos + 3, stopPos) +
+          `<strong style="color: var(--gold-star);">${seq.slice(stopPos, stopPos + 3)}</strong>` +
+          seq.slice(stopPos + 3);
+      }
+
+      document.getElementById('dna-seq').innerHTML = formatted;
+      document.getElementById('dna-output').innerHTML =
+        `✅ <strong>Motif Terdeteksi oleh Automata:</strong> Kodon Start <code>ATG</code> pada indeks ke-${startPos} dan Kodon Stop <code>${seq.slice(stopPos, stopPos + 3)}</code> pada indeks ke-${stopPos}!`;
+    }
+
+    /* ==================== LAB 5: BOSS QUIZ BATTLE ==================== */
+    const bossQuestions = [
+      {
+        q: '<strong>Pertanyaan 1/3:</strong> Komponen <em>compiler</em> manakah yang memanfaatkan <em>Deterministic Finite Automata (DFA)</em> untuk memecah kode sumber menjadi token?',
+        opts: ['A. Lexical Analyzer (Lexer)', 'B. Code Optimizer', 'C. Register Allocator'],
+        ans: 0
+      },
+      {
+        q: '<strong>Pertanyaan 2/3:</strong> Untuk memvalidasi struktur tanda kurung bersarang <code>{ ... }</code> atau tag HTML bertingkat, model bahasa formal apa yang dibutuhkan?',
+        opts: ['A. Regular Grammar saja', 'B. Context-Free Grammar (CFG)', 'C. Finite Automata tanpa memori'],
+        ans: 1
+      },
+      {
+        q: '<strong>Pertanyaan 3/3:</strong> Apa fungsi utama <em>Model Checking</em> berbasis teori automata pada industri penerbangan dan keamanan siber?',
+        opts: ['A. Mempercepat resolusi layar monitor', 'B. Memverifikasi secara matematis bahwa sistem bebas dari bug/deadlock', 'C. Mengompresi ukuran file gambar'],
+        ans: 1
+      }
+    ];
+    let quizStep = 0;
+
+    function answerBossQuiz(choice) {
+      const current = bossQuestions[quizStep];
+      const statusEl = document.getElementById('quiz-status');
+
+      if (choice === current.ans) {
+        playBeep(880, 0.12);
+        quizStep++;
+        if (quizStep < bossQuestions.length) {
+          const next = bossQuestions[quizStep];
+          document.getElementById('quiz-question').innerHTML = next.q;
+          document.getElementById('quiz-options').innerHTML = next.opts
+            .map((label, idx) => `<button class="px-btn" onclick="answerBossQuiz(${idx})">${label}</button>`)
+            .join('');
+          statusEl.innerHTML = `💥 <strong style="color: var(--mint-ok);">DIRECT HIT!</strong> Ranjau hancur! Lanjut ke pertanyaan berikutnya.`;
+        } else {
+          document.getElementById('quiz-question').innerHTML = '🏆 <strong>MISSION ACCOMPLISHED!</strong> Seluruh sektor Pemanfaatan TBFA berhasil ditaklukkan!';
+          document.getElementById('quiz-options').innerHTML = `<button class="px-btn primary" onclick="resetBossQuiz()">↺ Ulangi Tantangan</button> <button class="px-btn" onclick="warpToSector(0)">🚀 Kembali ke Launchpad</button>`;
+          statusEl.innerHTML = `⭐ <strong style="color: var(--gold-star);">RANK S+ CAPTAIN!</strong> Kamu telah menguasai penerapan TBFA di dunia nyata.`;
+        }
+      } else {
+        playBeep(190, 0.15, 'sawtooth');
+        statusEl.innerHTML = `⚠️ <strong style="color: var(--rose-alert);">TEMBAKAN MELESET!</strong> Coba periksa kembali konsepnya dan tembak pilihan lain.`;
+      }
+    }
+
+    function resetBossQuiz() {
+      quizStep = 0;
+      const first = bossQuestions[0];
+      document.getElementById('quiz-question').innerHTML = first.q;
+      document.getElementById('quiz-options').innerHTML = first.opts
+        .map((label, idx) => `<button class="px-btn" onclick="answerBossQuiz(${idx})">${label}</button>`)
+        .join('');
+      document.getElementById('quiz-status').textContent = 'Pilih jawaban untuk menembakkan laser pesawat ke arah ranjau ruang angkasa!';
+    }
+
+    // Initialize labs & flight HUD
+    runLexer('let hp = 100 + 50;', null);
+    validatePattern();
+    updateFlightHUD();
+  </script>
+</body>
+</html>
